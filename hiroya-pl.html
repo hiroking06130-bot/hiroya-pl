@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ひろや 損益管理</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #222222;
+    --border: #2e2e2e;
+    --accent: #c8a96e;
+    --accent2: #8db4c8;
+    --danger: #c86e6e;
+    --success: #6ec88a;
+    --text: #e8e4dc;
+    --text-muted: #7a7672;
+    --text-sub: #a8a49c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    min-height: 100vh;
+  }
+
+  /* ===== NAV ===== */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .top-bar .logo { font-size: 15px; font-weight: 700; letter-spacing: .12em; color: var(--accent); }
+  .top-bar .month-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-tab {
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+    letter-spacing: .05em;
+  }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-tab:hover:not(.active) { color: var(--text-sub); }
+
+  /* ===== CONTENT ===== */
+  .page { display: none; padding: 24px; max-width: 960px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ===== SECTION HEADER ===== */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .section-head h2 { font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; }
+  .section-head .line { flex: 1; height: 1px; background: var(--border); }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ===== FORM ===== */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-full { grid-column: 1 / -1; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--text-muted); letter-spacing: .05em; }
+  .field input, .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color .2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .field input[type="number"] { font-family: 'DM Mono', monospace; }
+
+  /* ===== SUPPLIER ROWS ===== */
+  .supplier-row {
+    display: grid;
+    grid-template-columns: 1fr 140px 24px;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .supplier-row input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    width: 100%;
+  }
+  .supplier-row input:focus { outline: none; border-color: var(--accent); }
+  .supplier-row input[type="number"] { font-family: 'DM Mono', monospace; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    padding: 8px 18px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .05em;
+    border: none;
+  }
+  .btn-primary { background: var(--accent); color: #0f0f0f; }
+  .btn-primary:hover { opacity: .85; }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger-ghost {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--danger);
+    padding: 4px;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .btn-danger-ghost:hover { border-color: var(--danger); }
+  .btn-add {
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    color: var(--text-muted);
+    width: 100%;
+    padding: 7px;
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); background: var(--surface2); }
+
+  .btn-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  /* ===== DAILY LIST ===== */
+  .daily-list-header {
+    display: grid;
+    grid-template-columns: 60px 1fr 100px 100px 80px;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+  .daily-item {
+    display: grid;
+    grid-template-columns: 60px 1fr 100px 100px 80px;
+    gap: 8px;
+    padding: 10px 10px;
+    border-bottom: 1px solid #1e1e1e;
+    align-items: center;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .daily-item:hover { background: var(--surface2); }
+  .daily-item .day-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(200,169,110,.1);
+    padding: 3px 7px;
+    border-radius: 3px;
+    text-align: center;
+  }
+  .daily-item .sales-val { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+  .daily-item .cost-val { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-sub); }
+  .daily-item .ratio-val { font-size: 11px; font-family: 'DM Mono', monospace; }
+  .ratio-ok { color: var(--success); }
+  .ratio-warn { color: #c8a96e; }
+  .ratio-bad { color: var(--danger); }
+
+  /* ===== SUMMARY / PL ===== */
+  .pl-table { width: 100%; border-collapse: collapse; }
+  .pl-table th, .pl-table td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid #1e1e1e;
+    font-size: 12px;
+  }
+  .pl-table th { font-size: 10px; color: var(--text-muted); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .pl-table .pl-section-head td {
+    background: var(--surface2);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pl-table .num { text-align: right; font-family: 'DM Mono', monospace; }
+  .pl-table .total-row td { font-weight: 700; font-size: 13px; border-top: 2px solid var(--border); }
+  .pl-table .profit-row td { color: var(--success); font-weight: 700; font-size: 15px; }
+  .pl-table .profit-row.loss td { color: var(--danger); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  .kpi-label { font-size: 10px; color: var(--text-muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .kpi-value { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; }
+  .kpi-value.accent { color: var(--accent); }
+  .kpi-value.danger { color: var(--danger); }
+  .kpi-value.success { color: var(--success); }
+  .kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--success); color: #0f0f0f;
+    padding: 10px 20px; border-radius: 4px;
+    font-size: 12px; font-weight: 700;
+    opacity: 0; transform: translateY(10px);
+    transition: all .3s; z-index: 999; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ===== MONTH SELECTOR ===== */
+  .month-sel { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; }
+  .month-sel input[type="month"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+  }
+  .month-sel input[type="month"]:focus { outline: none; border-color: var(--accent); }
+
+  /* modal */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    width: min(560px, 96vw);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-title {
+    font-size: 14px; font-weight: 700; margin-bottom: 18px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    color: var(--accent);
+  }
+
+  .separator { height: 1px; background: var(--border); margin: 12px 0; }
+  .helper { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .empty-state { text-align: center; padding: 40px; color: var(--text-muted); font-size: 12px; }
+
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid-3 { grid-template-columns: 1fr; }
+    .daily-list-header, .daily-item { grid-template-columns: 55px 1fr 90px 70px; }
+    .daily-list-header > *:nth-child(4), .daily-item > *:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo">ひろや</div>
+  <div class="month-badge" id="currentMonthBadge">2025年4月</div>
+</div>
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('daily')">日次入力</div>
+  <div class="nav-tab" onclick="switchTab('monthly')">月次経費</div>
+  <div class="nav-tab" onclick="switchTab('pl')">損益計算書</div>
+</div>
+
+<!-- ======== DAILY PAGE ======== -->
+<div class="page active" id="page-daily">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <div class="month-sel">
+      <input type="month" id="workMonth" onchange="onMonthChange()">
+    </div>
+    <button class="btn btn-primary" onclick="openDailyModal()">＋ 日次入力</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">日次記録 — <span id="listMonthLabel"></span></div>
+    <div class="daily-list-header">
+      <div>日付</div><div>メモ</div><div style="text-align:right">売上</div><div style="text-align:right">食材原価</div><div style="text-align:right">原価率</div>
+    </div>
+    <div id="dailyList"><div class="empty-state">まだ記録がありません</div></div>
+  </div>
+</div>
+
+<!-- ======== MONTHLY PAGE ======== -->
+<div class="page" id="page-monthly">
+  <div style="margin-bottom:20px;font-size:12px;color:var(--text-muted)">月末に一度入力してください。既に入力済みの場合は上書きされます。</div>
+
+  <div class="card">
+    <div class="card-title">人件費</div>
+    <div class="form-grid form-grid-3">
+      <div class="field"><label>給料（レギュラー）</label><input type="number" id="m_salary" placeholder="0"></div>
+      <div class="field"><label>アルバイト</label><input type="number" id="m_part" placeholder="0"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">水道光熱費</div>
+    <div class="form-grid form-grid-3">
+      <div class="field"><label>水道</label><input type="number" id="m_water" placeholder="0"></div>
+      <div class="field"><label>電気</label><input type="number" id="m_elec" placeholder="0"></div>
+      <div class="field"><label>ガス</label><input type="number" id="m_gas" placeholder="0"></div>
+      <div class="field"><label>NTT光</label><input type="number" id="m_net" placeholder="0"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">販管費</div>
+    <div class="form-grid form-grid-3">
+      <div class="field"><label>宣伝広告費（ホットペッパー等）</label><input type="number" id="m_ad" placeholder="0"></div>
+      <div class="field"><label>通信費</label><input type="number" id="m_comm" placeholder="0"></div>
+      <div class="field"><label>損害保険</label><input type="number" id="m_ins" placeholder="0"></div>
+      <div class="field"><label>衛生管理費</label><input type="number" id="m_sanit" placeholder="0"></div>
+      <div class="field"><label>経費・雑費</label><input type="number" id="m_misc" placeholder="0"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">固定費</div>
+    <div class="form-grid form-grid-3">
+      <div class="field"><label>家賃（税抜）</label><input type="number" id="m_rent" placeholder="270000"></div>
+      <div class="field"><label>管理費</label><input type="number" id="m_mgmt" placeholder="230000"></div>
+      <div class="field"><label>駐車場代</label><input type="number" id="m_park" placeholder="0"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">個人経費</div>
+    <div class="form-grid form-grid-3">
+      <div class="field"><label>住宅費</label><input type="number" id="m_p_house" placeholder="0"></div>
+      <div class="field"><label>飲食代</label><input type="number" id="m_p_food" placeholder="0"></div>
+      <div class="field"><label>雑費</label><input type="number" id="m_p_misc" placeholder="0"></div>
+      <div class="field"><label>現金支払</label><input type="number" id="m_p_cash" placeholder="0"></div>
+      <div class="field"><label>電気（個人）</label><input type="number" id="m_p_elec" placeholder="0"></div>
+      <div class="field"><label>ガス（個人）</label><input type="number" id="m_p_gas" placeholder="0"></div>
+      <div class="field"><label>通信費（個人）</label><input type="number" id="m_p_comm" placeholder="0"></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="saveMonthly()">保存</button>
+  </div>
+</div>
+
+<!-- ======== PL PAGE ======== -->
+<div class="page" id="page-pl">
+  <div class="kpi-grid" id="kpiGrid"></div>
+  <div class="card">
+    <div class="card-title">損益計算書 — <span id="plMonthLabel"></span></div>
+    <table class="pl-table">
+      <thead><tr><th>項目</th><th class="num">金額</th><th class="num">売上比率</th></tr></thead>
+      <tbody id="plBody"></tbody>
+    </table>
+  </div>
+  <div style="text-align:right;margin-top:12px;">
+    <button class="btn btn-ghost" onclick="printPL()">🖨 印刷</button>
+  </div>
+</div>
+
+<!-- ======== DAILY MODAL ======== -->
+<div class="modal-overlay" id="dailyModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">日次入力</div>
+
+    <div class="form-grid">
+      <div class="field form-full"><label>日付</label><input type="date" id="d_date"></div>
+      <div class="field"><label>売上（税込）</label><input type="number" id="d_sales" placeholder="0"></div>
+      <div class="field"><label>メモ</label><input type="text" id="d_memo" placeholder="特記事項など"></div>
+    </div>
+
+    <div class="separator"></div>
+
+    <div class="card-title" style="margin-top:10px;margin-bottom:10px;">食材仕入れ（業者別）</div>
+    <div id="supplierRows"></div>
+    <button class="btn btn-add" onclick="addSupplierRow()">＋ 仕入れ先を追加</button>
+
+    <div class="separator"></div>
+
+    <div class="card-title" style="margin-top:10px;margin-bottom:10px;">その他支出</div>
+    <div class="form-grid form-grid-3">
+      <div class="field"><label>食材買い出し（小口現金）</label><input type="number" id="d_petty" placeholder="0"></div>
+      <div class="field"><label>消耗品費</label><input type="number" id="d_supply" placeholder="0"></div>
+      <div class="field"><label>その他経費</label><input type="number" id="d_other" placeholder="0"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="closeDailyModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveDailyEntry()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== STATE ======
+let currentMonth = '';
+let editingId = null;
+const DEFAULT_SUPPLIERS = ['西日本フーズ','西原商会','三宅','エッグセンタ','三和酒店','海の前田 酒商山田','リカーショップ安田'];
+
+function getToday() {
+  return new Date().toISOString().slice(0,10);
+}
+function getThisMonth() {
+  return new Date().toISOString().slice(0,7);
+}
+
+// ====== STORAGE ======
+function getDailyKey(month) { return 'hiroya_daily_' + month; }
+function getMonthlyKey(month) { return 'hiroya_monthly_' + month; }
+
+function getDailyData(month) {
+  try { return JSON.parse(localStorage.getItem(getDailyKey(month)) || '[]'); } catch { return []; }
+}
+function saveDailyData(month, data) {
+  localStorage.setItem(getDailyKey(month), JSON.stringify(data));
+}
+function getMonthlyData(month) {
+  try { return JSON.parse(localStorage.getItem(getMonthlyKey(month)) || 'null'); } catch { return null; }
+}
+function saveMonthlyData(month, data) {
+  localStorage.setItem(getMonthlyKey(month), JSON.stringify(data));
+}
+
+// ====== INIT ======
+window.onload = function() {
+  currentMonth = getThisMonth();
+  document.getElementById('workMonth').value = currentMonth;
+  updateMonthBadge();
+  renderDailyList();
+  loadMonthlyForm();
+  renderPL();
+};
+
+function onMonthChange() {
+  currentMonth = document.getElementById('workMonth').value;
+  updateMonthBadge();
+  renderDailyList();
+  loadMonthlyForm();
+  renderPL();
+}
+
+function updateMonthBadge() {
+  const [y,m] = currentMonth.split('-');
+  const label = y + '年' + parseInt(m) + '月';
+  document.getElementById('currentMonthBadge').textContent = label;
+  document.getElementById('listMonthLabel').textContent = label;
+  document.getElementById('plMonthLabel').textContent = label;
+}
+
+// ====== TAB ======
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    const tabs = ['daily','monthly','pl'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  if (tab === 'pl') renderPL();
+}
+
+// ====== DAILY MODAL ======
+function openDailyModal(id) {
+  editingId = id || null;
+  const modal = document.getElementById('dailyModal');
+  modal.classList.add('open');
+
+  if (id) {
+    const data = getDailyData(currentMonth);
+    const entry = data.find(e => e.id === id);
+    if (entry) {
+      document.getElementById('modalTitle').textContent = entry.date + ' の編集';
+      document.getElementById('d_date').value = entry.date;
+      document.getElementById('d_sales').value = entry.sales || '';
+      document.getElementById('d_memo').value = entry.memo || '';
+      document.getElementById('d_petty').value = entry.petty || '';
+      document.getElementById('d_supply').value = entry.supply || '';
+      document.getElementById('d_other').value = entry.other || '';
+      buildSupplierRows(entry.suppliers || []);
+    }
+  } else {
+    document.getElementById('modalTitle').textContent = '日次入力';
+    document.getElementById('d_date').value = getToday();
+    document.getElementById('d_sales').value = '';
+    document.getElementById('d_memo').value = '';
+    document.getElementById('d_petty').value = '';
+    document.getElementById('d_supply').value = '';
+    document.getElementById('d_other').value = '';
+    buildSupplierRows([]);
+  }
+}
+
+function closeDailyModal() {
+  document.getElementById('dailyModal').classList.remove('open');
+}
+
+function buildSupplierRows(existing) {
+  const container = document.getElementById('supplierRows');
+  container.innerHTML = '';
+  const rows = existing.length ? existing : DEFAULT_SUPPLIERS.map(n => ({ name: n, amount: '' }));
+  rows.forEach((r, i) => addSupplierRow(r.name, r.amount));
+}
+
+function addSupplierRow(name, amount) {
+  const container = document.getElementById('supplierRows');
+  const div = document.createElement('div');
+  div.className = 'supplier-row';
+  div.innerHTML = `
+    <input type="text" placeholder="仕入れ先名" value="${name || ''}">
+    <input type="number" placeholder="金額" value="${amount || ''}">
+    <button class="btn btn-danger-ghost" onclick="this.parentElement.remove()">×</button>
+  `;
+  container.appendChild(div);
+}
+
+function saveDailyEntry() {
+  const date = document.getElementById('d_date').value;
+  if (!date) { showToast('日付を入力してください', true); return; }
+
+  const suppliers = Array.from(document.querySelectorAll('#supplierRows .supplier-row')).map(row => {
+    const inputs = row.querySelectorAll('input');
+    return { name: inputs[0].value.trim(), amount: parseFloat(inputs[1].value) || 0 };
+  }).filter(r => r.name || r.amount);
+
+  const entry = {
+    id: editingId || Date.now().toString(),
+    date,
+    sales: parseFloat(document.getElementById('d_sales').value) || 0,
+    memo: document.getElementById('d_memo').value,
+    suppliers,
+    petty: parseFloat(document.getElementById('d_petty').value) || 0,
+    supply: parseFloat(document.getElementById('d_supply').value) || 0,
+    other: parseFloat(document.getElementById('d_other').value) || 0,
+  };
+
+  let data = getDailyData(currentMonth);
+  if (editingId) {
+    data = data.map(e => e.id === editingId ? entry : e);
+  } else {
+    data.push(entry);
+  }
+  data.sort((a,b) => a.date.localeCompare(b.date));
+  saveDailyData(currentMonth, data);
+
+  closeDailyModal();
+  renderDailyList();
+  showToast('保存しました');
+}
+
+// ====== DAILY LIST ======
+function renderDailyList() {
+  const data = getDailyData(currentMonth);
+  const container = document.getElementById('dailyList');
+  if (!data.length) {
+    container.innerHTML = '<div class="empty-state">まだ記録がありません<br><span style="font-size:11px;margin-top:6px;display:block">「＋ 日次入力」から追加してください</span></div>';
+    return;
+  }
+
+  let html = '';
+  data.forEach(entry => {
+    const day = entry.date.slice(5).replace('-', '/');
+    const foodCost = (entry.suppliers || []).reduce((s,r) => s + r.amount, 0) + (entry.petty || 0);
+    const ratio = entry.sales ? Math.round(foodCost / entry.sales * 100) : 0;
+    const ratioClass = ratio <= 30 ? 'ratio-ok' : ratio <= 38 ? 'ratio-warn' : 'ratio-bad';
+    html += `<div class="daily-item" onclick="openDailyModal('${entry.id}')">
+      <div class="day-badge">${day}</div>
+      <div style="font-size:12px;color:var(--text-sub)">${entry.memo || '—'}</div>
+      <div class="sales-val" style="text-align:right">¥${fmt(entry.sales)}</div>
+      <div class="cost-val" style="text-align:right">¥${fmt(foodCost)}</div>
+      <div class="ratio-val ${ratioClass}" style="text-align:right">${entry.sales ? ratio+'%' : '—'}</div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+// ====== MONTHLY FORM ======
+const MONTHLY_FIELDS = ['salary','part','water','elec','gas','net','ad','comm','ins','sanit','misc','rent','mgmt','park','p_house','p_food','p_misc','p_cash','p_elec','p_gas','p_comm'];
+
+function loadMonthlyForm() {
+  const data = getMonthlyData(currentMonth);
+  if (!data) return;
+  MONTHLY_FIELDS.forEach(k => {
+    const el = document.getElementById('m_' + k);
+    if (el) el.value = data[k] || '';
+  });
+}
+
+function saveMonthly() {
+  const data = {};
+  MONTHLY_FIELDS.forEach(k => {
+    data[k] = parseFloat(document.getElementById('m_' + k)?.value) || 0;
+  });
+  saveMonthlyData(currentMonth, data);
+  showToast('月次経費を保存しました');
+  renderPL();
+}
+
+// ====== PL ======
+function calcSummary() {
+  const daily = getDailyData(currentMonth);
+  const monthly = getMonthlyData(currentMonth) || {};
+
+  let sales = 0, supplierCost = 0, pettyCost = 0, supplierMap = {};
+  let supply = 0, other = 0;
+
+  daily.forEach(e => {
+    sales += e.sales || 0;
+    pettyCost += e.petty || 0;
+    supply += e.supply || 0;
+    other += e.other || 0;
+    (e.suppliers || []).forEach(r => {
+      if (r.name) {
+        supplierMap[r.name] = (supplierMap[r.name] || 0) + r.amount;
+        supplierCost += r.amount;
+      }
+    });
+  });
+
+  const foodCost = supplierCost + pettyCost;
+  const laborCost = (monthly.salary || 0) + (monthly.part || 0);
+  const utilCost = (monthly.water || 0) + (monthly.elec || 0) + (monthly.gas || 0) + (monthly.net || 0);
+  const adCost = monthly.ad || 0;
+  const commCost = monthly.comm || 0;
+  const insCost = monthly.ins || 0;
+  const sanitCost = monthly.sanit || 0;
+  const miscCost = monthly.misc || 0;
+  const rentCost = (monthly.rent || 0) + (monthly.rent ? Math.round((monthly.rent)*0.1) : 0);
+  const mgmtCost = monthly.mgmt || 0;
+  const parkCost = monthly.park || 0;
+  const personalCost = (monthly.p_house||0)+(monthly.p_food||0)+(monthly.p_misc||0)+(monthly.p_cash||0)+(monthly.p_elec||0)+(monthly.p_gas||0)+(monthly.p_comm||0);
+
+  const totalCost = foodCost + supply + other + laborCost + utilCost + adCost + commCost + insCost + sanitCost + miscCost + rentCost + mgmtCost + parkCost;
+  const grossProfit = sales - foodCost;
+  const operatingProfit = sales - totalCost;
+
+  return { sales, supplierCost, pettyCost, foodCost, supply, other, supplierMap,
+    laborCost, monthly, utilCost, adCost, commCost, insCost, sanitCost, miscCost,
+    rentCost, mgmtCost, parkCost, totalCost, grossProfit, operatingProfit, personalCost };
+}
+
+function renderPL() {
+  const s = calcSummary();
+  const { sales } = s;
+
+  // KPI
+  const ratio = r => sales ? (r/sales*100).toFixed(1)+'%' : '—';
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">売上合計</div><div class="kpi-value accent">¥${fmt(sales)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">食材原価率</div><div class="kpi-value ${s.sales && s.foodCost/s.sales>0.38?'danger':'success'}">${ratio(s.foodCost)}</div><div class="kpi-sub">目標 25〜35%</div></div>
+    <div class="kpi-card"><div class="kpi-label">人件費率</div><div class="kpi-value ${s.sales && s.laborCost/s.sales>0.27?'danger':'success'}">${ratio(s.laborCost)}</div><div class="kpi-sub">目標 25〜27%</div></div>
+    <div class="kpi-card"><div class="kpi-label">営業利益</div><div class="kpi-value ${s.operatingProfit>=0?'success':'danger'}">¥${fmt(s.operatingProfit)}</div></div>
+  `;
+
+  // PL body
+  const row = (label, amt, indent) => {
+    const pct = sales && amt ? (amt/sales*100).toFixed(1)+'%' : '';
+    const indentStyle = indent ? 'padding-left:24px;color:var(--text-sub);font-size:11px;' : '';
+    return `<tr><td style="${indentStyle}">${label}</td><td class="num">¥${fmt(amt)}</td><td class="num" style="color:var(--text-muted)">${pct}</td></tr>`;
+  };
+  const head = (label) => `<tr class="pl-section-head"><td colspan="3">${label}</td></tr>`;
+  const total = (label, amt, cls='') => `<tr class="total-row ${cls}"><td>${label}</td><td class="num">¥${fmt(amt)}</td><td class="num">${sales?((amt/sales)*100).toFixed(1)+'%':''}</td></tr>`;
+
+  let sup = '';
+  Object.entries(s.supplierMap).forEach(([name, amt]) => {
+    sup += row(name, amt, true);
+  });
+  if (s.pettyCost) sup += row('買い出し（小口現金）', s.pettyCost, true);
+
+  const m = s.monthly;
+  const tbody = `
+    ${head('【 売上 】')}
+    ${row('売上合計（税込）', s.sales, false)}
+    ${head('【 食材原価 】')}
+    ${sup}
+    ${total('食材原価 小計', s.foodCost)}
+    ${head('【 その他原価 】')}
+    ${row('消耗品費', s.supply, false)}
+    ${row('その他経費', s.other, false)}
+    ${head('【 人件費 】')}
+    ${row('給料（レギュラー）', m.salary||0, true)}
+    ${row('アルバイト', m.part||0, true)}
+    ${total('人件費 小計', s.laborCost)}
+    ${head('【 水道光熱費 】')}
+    ${row('水道', m.water||0, true)}
+    ${row('電気', m.elec||0, true)}
+    ${row('ガス', m.gas||0, true)}
+    ${row('NTT光', m.net||0, true)}
+    ${total('水道光熱費 小計', s.utilCost)}
+    ${head('【 販管費 】')}
+    ${row('宣伝広告費', s.adCost, true)}
+    ${row('通信費', s.commCost, true)}
+    ${row('損害保険', s.insCost, true)}
+    ${row('衛生管理費', s.sanitCost, true)}
+    ${row('経費・雑費', s.miscCost, true)}
+    ${head('【 固定費 】')}
+    ${row('家賃＋消費税', s.rentCost, true)}
+    ${row('管理費', s.mgmtCost, true)}
+    ${row('駐車場代', s.parkCost, true)}
+    ${head('【 合計 】')}
+    ${total('支払総額', s.totalCost)}
+    <tr class="total-row profit-row ${s.operatingProfit < 0 ? 'loss' : ''}">
+      <td>営業利益（概算）</td>
+      <td class="num">¥${fmt(s.operatingProfit)}</td>
+      <td class="num">${sales ? ((s.operatingProfit/sales)*100).toFixed(1)+'%' : ''}</td>
+    </tr>
+  `;
+  document.getElementById('plBody').innerHTML = tbody;
+}
+
+// ====== HELPERS ======
+function fmt(n) {
+  if (!n && n !== 0) return '—';
+  return Math.round(n).toLocaleString('ja-JP');
+}
+
+function showToast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isErr ? 'var(--danger)' : 'var(--success)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function printPL() {
+  window.print();
+}
+
+// Close modal on overlay click
+document.getElementById('dailyModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDailyModal();
+});
+</script>
+</body>
+</html>
